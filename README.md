@@ -167,6 +167,8 @@ scripts/scrape.ts                    # CLI
 | ⚠️ | MicroAGI | eigene Website | `microagi.ai/careers` – kein Filter: alle Stellenseiten laden, nur Ort München/Munich behalten |
 | ⚠️ | Rocket | zvoove Recruit | `rocket-gmbh.recruit.zvoove.cloud/api/public/v1/Stelle/…` (Quelle hinter `rocket.gmbh/jobs`) – kein Filter: nur Arbeitsort München/Umland behalten |
 | ✅ | eMoSys | Personio | `emosys-gmbh.jobs.personio.de` (Sitz Starnberg; XML-Feed aus → Board-Seite) |
+| ✅ | idealworks | Personio | `idealworks.jobs.personio.de` |
+| ✅ | EGYM | Ashby | Embed auf `egym.com/jobs` – Filter Standort + Abteilung per ID aus der Karriere-URL, nur Vollzeit (`ashby_employment_type=FullTime`) |
 | ✅ | Siemens | Phenom People | `jobs.siemens.com/api/jobs` |
 | ✅ | IABG | Engage-Servlet | `jobboerse.iabg.de/engage/jobexchange/` (HQ Ottobrunn) |
 | ✅ | KNDS | SAP SF CSB | `jobs.knds.de/content/search/` |

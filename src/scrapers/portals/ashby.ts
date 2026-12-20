@@ -30,6 +30,8 @@ export interface AshbyConfig {
   locationId?: string;
   /** Fallback ohne GraphQL: Abteilungs-/Teamname, der passen muss. */
   departmentName?: RegExp;
+  /** Wert von ?ashby_employment_type= (z.B. FullTime); geprüft über die Posting-API. */
+  employmentType?: string;
 }
 
 interface GqlTeam { id: string; name?: string; parentTeamId?: string | null }
@@ -52,6 +54,7 @@ export interface AshbyPosting {
   isListed?: boolean;
   jobUrl?: string;
   descriptionHtml?: string | null;
+  employmentType?: string | null;
 }
 
 const GQL_URL = 'https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiJobBoardWithTeams';
@@ -132,6 +135,11 @@ export async function scrapeAshby(cfg: AshbyConfig): Promise<JobInput[]> {
     }
 
     const out: JobInput[] = [];
+    // Beschäftigungsart (?ashby_employment_type=) steht nur in der Posting-API; ohne Eintrag dort behalten.
+    const wrongType = (id: string) => {
+      const t = byId.get(id)?.employmentType;
+      return !!(cfg.employmentType && t && t.toLowerCase() !== cfg.employmentType.toLowerCase());
+    };
     const push = (id: string, title: string, locations: (string | null | undefined)[]) => {
       const locs = locations.filter((l): l is string => !!l?.trim());
       const job: JobInput = {
@@ -148,9 +156,10 @@ export async function scrapeAshby(cfg: AshbyConfig): Promise<JobInput[]> {
 
     if (gql && gql.jobPostings.length) {
       const teamIds = cfg.departmentId ? teamIdsUnder(gql.teams, cfg.departmentId) : null;
-      let deptOut = 0, locOut = 0;
+      let deptOut = 0, locOut = 0, typeOut = 0;
       for (const p of gql.jobPostings) {
         if (teamIds && !(p.teamId && teamIds.has(p.teamId))) { deptOut++; continue; }
+        if (wrongType(p.id)) { typeOut++; continue; }
         const secondary = p.secondaryLocations ?? [];
         if (cfg.locationId) {
           if (p.locationId !== cfg.locationId && !secondary.some(s => s.locationId === cfg.locationId)) { locOut++; continue; }
@@ -161,7 +170,10 @@ export async function scrapeAshby(cfg: AshbyConfig): Promise<JobInput[]> {
       }
       if (!out.length) {
         const known = cfg.departmentId && !gql.teams.some(t => t.id === cfg.departmentId) ? ' – Abteilungs-ID unbekannt!' : '';
-        console.log(`  [debug ${cfg.company}] Board "${board}": ${gql.jobPostings.length} Stellen, ${deptOut} an Abteilung${known}, ${locOut} am Standort gefiltert.`);
+        const locNames = [...new Set(gql.jobPostings.filter(p => p.locationId === cfg.locationId).map(p => p.locationName))];
+        console.log(`  [debug ${cfg.company}] Board "${board}": ${gql.jobPostings.length} Stellen, ${deptOut} an Abteilung${known}, ${typeOut} an Beschäftigungsart, ${locOut} am Standort gefiltert.${cfg.locationId ? ` Standort-ID = ${locNames.join(' / ') || 'unbekannt'}` : ''}`);
+      } else {
+        console.log(`  [debug ${cfg.company}] Board "${board}": ${out.length} von ${gql.jobPostings.length} Stellen (Abteilung -${deptOut}, Beschäftigungsart -${typeOut}, Standort -${locOut}); Orte: ${[...new Set(out.map(j => j.location))].join(', ')}`);
       }
       return out;
     }
@@ -170,6 +182,7 @@ export async function scrapeAshby(cfg: AshbyConfig): Promise<JobInput[]> {
       // Fallback ohne IDs: Abteilungsname + Ortsname.
       for (const p of postings) {
         if (cfg.departmentName && !cfg.departmentName.test(`${p.department ?? ''} ${p.team ?? ''}`)) continue;
+        if (wrongType(p.id)) continue;
         const locs = [p.location, ...(p.secondaryLocations ?? []).map(s => s.location)];
         if (!locs.some(l => isMunichArea(l))) continue;
         push(p.id, p.title, locs);

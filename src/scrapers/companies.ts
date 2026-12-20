@@ -52,6 +52,8 @@ export const COMPANIES: CompanyMeta[] = [
   { name: 'MicroAGI',        careersUrl: 'https://www.microagi.ai/careers',                     portal: 'microagi-html',  status: '⚠️', note: 'Eigene Website ohne Filter/Portal. Alle Links /careers/<slug> einsammeln, jede Stellenseite laden; München-Filter über die Ortszeile (z.B. "Zürich or Munich"). Initiativbewerbung wird übersprungen.' },
   { name: 'Rocket',          careersUrl: 'https://rocket.gmbh/jobs/',                          portal: 'zvoove',         status: '⚠️', note: 'rocket Engineering GmbH. rocket.gmbh/jobs lädt die Liste per JS aus zvoove Recruit (rocket-gmbh.recruit.zvoove.cloud, Angular-App) – deren öffentliche API /api/public/v1/Stelle/GetStellenFiltered gelesen (Fallback: API-Pfade aus dem App-Bundle). Kein Filter, nur Großraum München behalten.' },
   { name: 'eMoSys',          careersUrl: 'https://emosys-gmbh.jobs.personio.de/',              portal: 'personio',       status: '✅', note: 'Personio emosys-gmbh (XML-Feed abgeschaltet → Stellenseite des Boards); Sitz Starnberg (zählt zum Großraum München).' },
+  { name: 'idealworks',      careersUrl: 'https://idealworks.jobs.personio.de/?language=de',     portal: 'personio',       status: '✅', note: 'Personio idealworks (BMW-Tochter, München) – München-Filter über die Personio-Standorte.' },
+  { name: 'EGYM',            careersUrl: 'https://us.egym.com/en-us/jobs?ashby_location_id=515b1754-5cc7-4834-998c-3e062a30c555&ashby_employment_type=FullTime&ashby_department_id=d4214d53-a4ab-41d8-aa4c-95723ef8f023', portal: 'ashby', status: '✅', note: 'Ashby-Board (Embed auf egym.com). Filter wie in der Karriere-URL: ashby_location_id + ashby_department_id (inkl. Unter-Teams) über das Board-GraphQL, Vollzeit (ashby_employment_type=FullTime) über die Posting-API.' },
 ];
 
 function linkOnly(meta: CompanyMeta): JobInput {
@@ -1028,6 +1030,24 @@ async function scrapeRobCo(): Promise<JobInput[]> {
   });
 }
 
+/** idealworks (BMW-Tochter, autonome Logistik-Roboter, München): Personio. */
+async function scrapeIdealworks(): Promise<JobInput[]> {
+  return scrapePersonio({ company: 'idealworks', tenant: 'idealworks', tld: 'de' });
+}
+
+/** EGYM: Ashby-Board, eingebettet auf egym.com/jobs. Filter wie in der Karriere-URL:
+ *  Standort + Abteilung (inkl. Unter-Teams) + nur Vollzeit. */
+async function scrapeEgym(): Promise<JobInput[]> {
+  return scrapeAshby({
+    company: 'EGYM',
+    careersPage: 'https://us.egym.com/en-us/jobs',
+    boards: ['egym', 'EGYM', 'egym-gmbh'],
+    locationId: '515b1754-5cc7-4834-998c-3e062a30c555',
+    departmentId: 'd4214d53-a4ab-41d8-aa4c-95723ef8f023',
+    employmentType: 'FullTime',
+  });
+}
+
 /* ---------------- Public registry ---------------- */
 
 export const scrapers: Scraper[] = [
@@ -1049,6 +1069,8 @@ export const scrapers: Scraper[] = [
   { company: 'MicroAGI',        run: wrap('MicroAGI',        scrapeMicroAgi) },
   { company: 'Rocket',          run: wrap('Rocket',          scrapeRocket) },
   { company: 'eMoSys',          run: wrap('eMoSys',          scrapeEmosys) },
+  { company: 'idealworks',      run: wrap('idealworks',      scrapeIdealworks) },
+  { company: 'EGYM',            run: wrap('EGYM',            scrapeEgym) },
 ];
 
 function wrap(company: string, fn: () => Promise<JobInput[]>) {
