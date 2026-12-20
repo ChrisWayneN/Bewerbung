@@ -3,11 +3,13 @@ import { resolve } from 'node:path';
 
 interface BlacklistFile {
   titleKeywords?: string[];
+  /** Wörter, die vor dem Abgleich aus dem Titel entfernt werden (Ausnahmen, z.B. "Fahrerassistenz"). */
+  titleIgnore?: string[];
 }
 
 const CONFIG_PATH = resolve(process.cwd(), 'src', 'config', 'blacklist.json');
 
-let _cached: { keywords: string[]; needles: string[] } | null = null;
+let _cached: { keywords: string[]; needles: string[]; ignore: string[] } | null = null;
 
 /** Schwelle: Begriffe mit ≤ N Zeichen brauchen Wortgrenzen, sonst Substring. */
 const SHORT_KEYWORD_THRESHOLD = 3;
@@ -32,8 +34,18 @@ export function getBlacklistKeywords(): string[] {
   const raw = readFileSync(CONFIG_PATH, 'utf8');
   const parsed = JSON.parse(raw) as BlacklistFile;
   const keywords = (parsed.titleKeywords ?? []).map(s => s.trim()).filter(Boolean);
-  _cached = { keywords, needles: keywords.map(normalizeForMatch) };
+  // Längste Ausnahmen zuerst entfernen ("fahrerassistenzsystem" vor "assistenzsystem").
+  const ignore = (parsed.titleIgnore ?? []).map(normalizeForMatch).filter(Boolean).sort((a, b) => b.length - a.length);
+  _cached = { keywords, needles: keywords.map(normalizeForMatch), ignore };
   return _cached.keywords;
+}
+
+/** Titel für den Abgleich: normalisiert und ohne die Ausnahme-Wörter aus titleIgnore. */
+export function normalizeTitleForMatch(title: string): string {
+  if (!_cached) getBlacklistKeywords();
+  let hay = normalizeForMatch(title);
+  for (const w of _cached?.ignore ?? []) hay = hay.split(w).join(' ');
+  return hay.replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -55,7 +67,7 @@ export function matchNeedle(normalizedHay: string, normalizedNeedle: string): bo
 export function isBlacklisted(title: string): boolean {
   if (!title) return false;
   if (!_cached) getBlacklistKeywords();
-  const hay = normalizeForMatch(title);
+  const hay = normalizeTitleForMatch(title);
   return _cached!.needles.some(n => matchNeedle(hay, n));
 }
 
@@ -63,7 +75,7 @@ export function isBlacklisted(title: string): boolean {
 export function matchedBlacklistTerm(title: string): string | null {
   if (!title) return null;
   if (!_cached) getBlacklistKeywords();
-  const hay = normalizeForMatch(title);
+  const hay = normalizeTitleForMatch(title);
   const idx = _cached!.needles.findIndex(n => matchNeedle(hay, n));
   return idx >= 0 ? _cached!.keywords[idx] : null;
 }

@@ -1,5 +1,11 @@
 {
   "_comment": "Stellen mit einem dieser Begriffe im Titel werden beim Scrapen rausgefiltert und beim nächsten Lauf aus der DB gelöscht. Case-insensitiv, Substring-Match. Trenner-tolerant: Bindestrich, Unterstrich, Slash zählen wie Leerzeichen. 'Software Engineer' matcht 'Senior Software Engineer' UND 'Software-Engineer', aber NICHT 'Hardware Engineer'.",
+  "_comment_ignore": "Wörter aus titleIgnore werden vor dem Abgleich aus dem Titel entfernt – so sortiert 'Assistenz' Assistenz-Stellen aus, aber nicht 'Ingenieur Fahrerassistenzsysteme'.",
+  "titleIgnore": [
+    "Fahrerassistenz",
+    "Assistenzsystem",
+    "Assistenzfunktion"
+  ],
   "titleKeywords": [
     "Werkstudent",
     "Working Student",
@@ -107,6 +113,10 @@
     "Schmelzschweißer",
     "Kfz Mechatroniker",
     "Assistenz",
-    "Hilfskraft"
+    "Hilfskraft",
+    "Fachlagerist",
+    "Lackierer",
+    "Redakteur",
+    "Projektassistenz"
   ]
 }

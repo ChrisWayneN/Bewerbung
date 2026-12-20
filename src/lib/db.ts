@@ -533,7 +533,7 @@ export function deleteStaleJobsForCompany(company: string, keepUrls: Iterable<st
 export function deleteJobsByTitleKeywords(keywords: string[]): { deleted: number; samples: string[] } {
   if (!keywords.length) return { deleted: 0, samples: [] };
   // Lazy import um Reihenfolge-Probleme bei Modul-Loading zu vermeiden.
-  const { normalizeForMatch, matchNeedle } = require('./blacklist') as typeof import('./blacklist');
+  const { normalizeForMatch, normalizeTitleForMatch, matchNeedle } = require('./blacklist') as typeof import('./blacklist');
   const needles = keywords.map(normalizeForMatch);
 
   const db = getDb();
@@ -544,7 +544,7 @@ export function deleteJobsByTitleKeywords(keywords: string[]): { deleted: number
   for (const row of all) {
     if (row.status && row.status !== 'abgelehnt') continue;
     if (row.rating) continue;
-    const hay = normalizeForMatch(row.title ?? '');
+    const hay = normalizeTitleForMatch(row.title ?? '');
     const idx = needles.findIndex(n => matchNeedle(hay, n));
     if (idx >= 0) {
       toDelete.push({ ...row, term: keywords[idx] });
